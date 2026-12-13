@@ -86,6 +86,10 @@ def tslit():
 def content(content_dir):
     """The content tools learn the language: `zh` joins the translated ones and gets its text file (empty until
     zh/content.json has lines, which content_gen reads as English everywhere)."""
-    path = Path('apps/rust-api/crates/bins/content_gen/src/text.rs')
-    swap(path, 'pub const LANGS: &[&str] = &["vi"];', 'pub const LANGS: &[&str] = &["vi", "zh"];')
+    # The builder stage copies apps/rust-api into its workdir; the web stage copies the whole repository.
+    found = (p for p in ('apps/rust-api/crates/bins/content_gen/src/text.rs', 'crates/bins/content_gen/src/text.rs') if Path(p).is_file())
+    path = next(found, None)
+    if path is None:
+        raise SystemExit('zh: content_gen/src/text.rs was not found')
+    swap(Path(path), 'pub const LANGS: &[&str] = &["vi"];', 'pub const LANGS: &[&str] = &["vi", "zh"];')
     write(Path(content_dir) / 'text/zh.json', json.dumps(load('content.json'), ensure_ascii=False, indent=1) + NL)
