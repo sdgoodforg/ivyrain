@@ -26,6 +26,7 @@ FROM node:24-bookworm-slim AS web
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git build-essential pkg-config cmake make python3 && rm -rf /var/lib/apt/lists/*
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.99.1
 ENV PATH="/root/.cargo/bin:${PATH}"
+ENV RUSTUP_TOOLCHAIN=1.99.1
 RUN rustup target add wasm32-unknown-unknown
 RUN npm i -g pnpm@10.34.8
 WORKDIR /app
