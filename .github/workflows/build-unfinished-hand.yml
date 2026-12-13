@@ -1,0 +1,43 @@
+name: Build Unfinished Hand image
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'deploy/unfinished-hand/**'
+      - '.github/workflows/build-unfinished-hand.yml'
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: dongnguyenvie/the-unfinished-hand-online
+          path: upstream
+          fetch-depth: 1
+      - name: Prepare build context
+        run: |
+          rm -rf upstream/.git
+          mkdir -p upstream/deploy/unfinished-hand
+          cp deploy/unfinished-hand/Dockerfile upstream/Dockerfile.combined
+          cp deploy/unfinished-hand/nginx.conf upstream/deploy/unfinished-hand/nginx.conf
+          cp deploy/unfinished-hand/supervisord.conf upstream/deploy/unfinished-hand/supervisord.conf
+          cp deploy/unfinished-hand/entrypoint.sh upstream/deploy/unfinished-hand/entrypoint.sh
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: upstream
+          file: Dockerfile.combined
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/unfinished-hand:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=min
