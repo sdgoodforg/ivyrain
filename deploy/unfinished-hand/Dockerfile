@@ -8,28 +8,6 @@ WORKDIR /app
 
 FROM chef AS planner
 COPY apps/rust-api .
-RUN python3 - <<'PY'
-def patch(path, old, new):
-    s = open(path).read()
-    assert old in s, path
-    open(path, 'w').write(s.replace(old, new, 1))
-for p in ['crates/bins/api/Cargo.toml', 'crates/bins/game/Cargo.toml']:
-    s = open(p).read()
-    if 'rustls =' not in s:
-        s = s.replace('[dependencies]
-', '[dependencies]
-rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs"] }
-', 1)
-        open(p, 'w').write(s)
-patch('crates/bins/api/src/main.rs', 'fn main() -> anyhow::Result<()> {
-', 'fn main() -> anyhow::Result<()> {
-    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-')
-patch('crates/bins/game/src/main.rs', 'fn main() -> ExitCode {
-', 'fn main() -> ExitCode {
-    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-')
-PY
 RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
@@ -38,6 +16,19 @@ COPY --from=planner /app/recipe.json recipe.json
 RUN cargo chef cook --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli --recipe-path recipe.json && \
     cargo chef cook -p rb_bin_game -p rb_bin_wanderers --profile game-release --recipe-path recipe.json
 COPY apps/rust-api .
+RUN python3 - <<'PY'
+def patch(path, old, new):
+    s = open(path).read()
+    assert old in s, path
+    open(path, 'w').write(s.replace(old, new, 1))
+for p in ['crates/bins/api/Cargo.toml', 'crates/bins/game/Cargo.toml']:
+    s = open(p).read()
+    if 'rustls =' not in s:
+        s = s.replace('[dependencies]\n', '[dependencies]\nrustls = { version = "0.23", default-features = false, features = ["aws-lc-rs"] }\n', 1)
+        open(p, 'w').write(s)
+patch('crates/bins/api/src/main.rs', 'fn main() -> anyhow::Result<()> {\n', 'fn main() -> anyhow::Result<()> {\n    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();\n')
+patch('crates/bins/game/src/main.rs', 'fn main() -> ExitCode {\n', 'fn main() -> ExitCode {\n    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();\n')
+PY
 RUN sed -i 's/features = \["tokio-comp", "connection-manager"\]/features = ["tokio-comp", "connection-manager", "tokio-rustls-comp"]/' Cargo.toml && \
     cargo build --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli && \
     cargo build -p rb_bin_game -p rb_bin_wanderers --profile game-release
