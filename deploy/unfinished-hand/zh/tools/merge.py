@@ -3,6 +3,7 @@
 A throw-away script fetches this file, runs it, and calls:
   show(pat, layer, start, count)                    the lines to translate, numbered
   run(pat, layer, first, last, values, at=None)     check `values` and add them to the layer
+  put(pat, layer, table)                            check `{key: Chinese}` and add it to the layer
 `layer` is 'ui', 'site', 'story' or 'content'. A line keeps the {slots} of its English; a plural
 line is a dict with an `other`. Keys come from upstream, so nothing here can misspell one.
 """
@@ -86,23 +87,22 @@ def show(pat, layer, start, count):
         print('%d %s = %s' % (n, k, json.dumps(e, ensure_ascii=False)))
 
 
-def run(pat, layer, first, last, values, at=None):
-    """Adds `values`, the lines from key `first` to key `last` (or from index `at`), to the layer."""
+def _checked(lines, table):
+    """What is wrong in each line of `table`, `{key: problem}`; empty when every line is right."""
+    english = dict(lines)
+    errors = {}
+    for key, value in table.items():
+        problem = _check(english[key], value)
+        if problem:
+            errors[key] = problem
+    return errors
+
+
+def _commit(pat, layer, table, note):
     lines = _lines(layer, pat)
-    keys = [k for k, _ in lines]
-    start = keys.index(first) if at is None else at
-    end = keys.index(last, start) if last is not None else start + len(values) - 1
-    if not 0 <= start <= end < len(lines) or end - start + 1 != len(values):
-        raise SystemExit('batch has %d values; lines %s..%s are %d' % (len(values), start, end, end - start + 1))
-    table, errors = {}, []
-    for (key, english), value in zip(lines[start:end + 1], values):
-        problem = _check(english, value)
-        (errors if problem else table).__setitem__(key, problem or value) if problem else table.__setitem__(key, value)
-    if errors:
-        raise SystemExit('batch rejected:' + NL + NL.join('%s: %s' % kv for kv in errors.items()))
     data = _done(layer, pat)
     data.update(table)
-    body = {'message': 'zh(%s): lines %d-%d, %d of %d' % (layer, start, end, len(data), len(lines)),
+    body = {'message': 'zh(%s): %s, %d of %d' % (layer, note, len(data), len(lines)),
             'content': base64.b64encode(json.dumps(data, ensure_ascii=False, indent=1).encode()).decode(), 'branch': 'main'}
     try:
         body['sha'] = _api(pat, MINE, '/contents/' + ZH + layer + '.json?ref=main')['sha']
@@ -111,3 +111,31 @@ def run(pat, layer, first, last, values, at=None):
             raise
     res = _api(pat, MINE, '/contents/' + ZH + layer + '.json', body=body)
     print('%s: +%d -> %d of %d lines (%.1f%%), commit %s' % (layer, len(table), len(data), len(lines), 100.0 * len(data) / len(lines), res['commit']['sha'][:10]))
+
+
+def _refuse(errors):
+    if errors:
+        raise SystemExit('batch rejected:' + NL + NL.join('%s: %s' % kv for kv in errors.items()))
+
+
+def run(pat, layer, first, last, values, at=None):
+    """Adds `values`, the lines from key `first` to key `last` (or from index `at`), to the layer."""
+    lines = _lines(layer, pat)
+    keys = [k for k, _ in lines]
+    start = keys.index(first) if at is None else at
+    end = keys.index(last, start) if last is not None else start + len(values) - 1
+    if not 0 <= start <= end < len(lines) or end - start + 1 != len(values):
+        raise SystemExit('batch has %d values; lines %s..%s are %d' % (len(values), start, end, end - start + 1))
+    table = dict(zip(keys[start:end + 1], values))
+    _refuse(_checked(lines, table))
+    _commit(pat, layer, table, 'lines %d-%d' % (start, end))
+
+
+def put(pat, layer, table):
+    """Adds or replaces the lines of `table` (`{key: Chinese}`): fixes, and lines sent out of order."""
+    lines = _lines(layer, pat)
+    for key in table:
+        if key not in dict(lines):
+            raise SystemExit('not a key of %s: %s' % (layer, key))
+    _refuse(_checked(lines, table))
+    _commit(pat, layer, table, 'fix %d' % len(table))
