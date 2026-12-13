@@ -17,17 +17,24 @@ RUN cargo chef cook --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli --rec
     cargo chef cook -p rb_bin_game -p rb_bin_wanderers --profile game-release --recipe-path recipe.json
 COPY apps/rust-api .
 RUN python3 - <<'PY'
-def patch(path, old, new):
-    s = open(path).read()
-    assert old in s, path
-    open(path, 'w').write(s.replace(old, new, 1))
-for p in ['crates/bins/api/Cargo.toml', 'crates/bins/game/Cargo.toml']:
+import re
+PROVIDER = 'rustls::crypto::aws_lc_rs::default_provider().install_default()'
+DEP = 'rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs"] }\n'
+BINS = ['api', 'game', 'cli', 'worker', 'wanderers']
+for b in BINS:
+    p = 'crates/bins/%s/Cargo.toml' % b
     s = open(p).read()
     if 'rustls =' not in s:
-        s = s.replace('[dependencies]\n', '[dependencies]\nrustls = { version = "0.23", default-features = false, features = ["aws-lc-rs"] }\n', 1)
-        open(p, 'w').write(s)
-patch('crates/bins/api/src/main.rs', 'fn main() -> anyhow::Result<()> {\n', 'fn main() -> anyhow::Result<()> {\n    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();\n')
-patch('crates/bins/game/src/main.rs', 'fn main() -> ExitCode {\n', 'fn main() -> ExitCode {\n    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();\n')
+        assert '[dependencies]\n' in s, p
+        open(p, 'w').write(s.replace('[dependencies]\n', '[dependencies]\n' + DEP, 1))
+for b in BINS:
+    p = 'crates/bins/%s/src/main.rs' % b
+    s = open(p).read()
+    if PROVIDER in s:
+        continue
+    m = re.search(r'^(?:async\s+)?fn\s+main\s*\(\s*\)(?:\s*->\s*[^{\n]+?)?\s*\{[ \t]*$', s, re.M)
+    assert m, 'main not found in ' + p
+    open(p, 'w').write(s[:m.end()] + '\n    let _ = ' + PROVIDER + ';' + s[m.end():])
 PY
 RUN sed -i 's/features = \["tokio-comp", "connection-manager"\]/features = ["tokio-comp", "connection-manager", "tokio-rustls-comp"]/' Cargo.toml && \
     cargo build --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli && \
