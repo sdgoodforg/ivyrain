@@ -40,6 +40,9 @@ RUN sed -i 's/features = \["tokio-comp", "connection-manager"\]/features = ["tok
     cargo build --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli && \
     cargo build -p rb_bin_game -p rb_bin_wanderers --profile game-release
 COPY content /content
+# Chinese (deploy/unfinished-hand/zh): the content tools learn the language before they run.
+COPY deploy/unfinished-hand/zh /zh
+RUN python3 /zh/apply.py rust --content /content
 RUN cargo run -q -p rb_bin_content_gen --profile game-release -- --content /content --out /content-gen --out-ts /tmp/content-ts
 
 FROM node:24-bookworm-slim AS web
@@ -59,6 +62,9 @@ new='if (built) return built.startsWith("/") ? built : `${built}/v1`;'
 assert old in s, 'mmo-boot patch target not found'
 open(p,'w').write(s.replace(old,new))
 PY
+# Chinese (deploy/unfinished-hand/zh/apply.py): the locale files, the default language and the site.
+COPY deploy/unfinished-hand/zh /zh
+RUN python3 /zh/apply.py web
 RUN pnpm install --frozen-lockfile
 RUN PIN=$(grep -A1 '^name = "wasm-bindgen"$' apps/rust-api/Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p') && \
     cargo install wasm-bindgen-cli --version "=$PIN" --locked
