@@ -16,7 +16,7 @@ COPY --from=planner /app/recipe.json recipe.json
 RUN cargo chef cook --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli --recipe-path recipe.json && \
     cargo chef cook -p rb_bin_game -p rb_bin_wanderers --profile game-release --recipe-path recipe.json
 COPY apps/rust-api .
-RUN sed -i 's/features = \["tokio-comp", "connection-manager"\]/features = ["tokio-comp", "connection-manager", "tokio-rustls-comp"]/' apps/rust-api/Cargo.toml && \
+RUN sed -i 's/features = \["tokio-comp", "connection-manager"\]/features = ["tokio-comp", "connection-manager", "tokio-rustls-comp"]/' Cargo.toml && \
     cargo build --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli && \
     cargo build -p rb_bin_game -p rb_bin_wanderers --profile game-release
 COPY content /content
