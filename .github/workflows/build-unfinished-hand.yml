@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'deploy/unfinished-hand/**'
+      - '!deploy/unfinished-hand/zh/*.json'
       - '.github/workflows/build-unfinished-hand.yml'
 permissions:
   contents: read
