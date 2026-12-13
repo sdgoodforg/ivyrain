@@ -36,7 +36,7 @@ for b in BINS:
     assert m, 'main not found in ' + p
     open(p, 'w').write(s[:m.end()] + '\n    let _ = ' + PROVIDER + ';' + s[m.end():])
 PY
-RUN sed -i 's/features = \["tokio-comp", "connection-manager"\]/features = ["tokio-comp", "connection-manager", "tokio-rustls-comp"]/' Cargo.toml && \
+RUN sed -i 's/features = \["tokio-comp", "connection-manager"\]/features = ["tokio-comp", "connection-manager", "tokio-rustls-comp", "tls-rustls-insecure"]/' Cargo.toml && \
     cargo build --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli && \
     cargo build -p rb_bin_game -p rb_bin_wanderers --profile game-release
 COPY content /content
