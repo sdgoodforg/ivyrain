@@ -8,10 +8,32 @@ WORKDIR /app
 
 FROM chef AS planner
 COPY apps/rust-api .
+RUN python3 - <<'PY'
+def patch(path, old, new):
+    s = open(path).read()
+    assert old in s, path
+    open(path, 'w').write(s.replace(old, new, 1))
+for p in ['crates/bins/api/Cargo.toml', 'crates/bins/game/Cargo.toml']:
+    s = open(p).read()
+    if 'rustls =' not in s:
+        s = s.replace('[dependencies]
+', '[dependencies]
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs"] }
+', 1)
+        open(p, 'w').write(s)
+patch('crates/bins/api/src/main.rs', 'fn main() -> anyhow::Result<()> {
+', 'fn main() -> anyhow::Result<()> {
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+')
+patch('crates/bins/game/src/main.rs', 'fn main() -> ExitCode {
+', 'fn main() -> ExitCode {
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+')
+PY
 RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
-RUN apt-get update && apt-get install -y --no-install-recommends pkg-config cmake make && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends pkg-config cmake make python3 && rm -rf /var/lib/apt/lists/*
 COPY --from=planner /app/recipe.json recipe.json
 RUN cargo chef cook --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli --recipe-path recipe.json && \
     cargo chef cook -p rb_bin_game -p rb_bin_wanderers --profile game-release --recipe-path recipe.json
