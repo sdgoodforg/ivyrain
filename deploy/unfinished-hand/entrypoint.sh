@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export PORT=7001
 
 echo "[entrypoint] running migrations..."
 ok=0
