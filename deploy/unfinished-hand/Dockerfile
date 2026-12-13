@@ -47,6 +47,9 @@ RUN pnpm generate && pnpm --filter web build
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl nginx supervisor bash && rm -rf /var/lib/apt/lists/*
+COPY deploy/unfinished-hand/certs/valkey.crt /usr/local/share/ca-certificates/altare-valkey.crt
+COPY deploy/unfinished-hand/certs/postgres.crt /usr/local/share/ca-certificates/altare-postgres.crt
+RUN update-ca-certificates
 COPY --from=builder /app/target/release/rb_bin_api /usr/local/bin/api
 COPY --from=builder /app/target/release/rb_bin_worker /usr/local/bin/worker
 COPY --from=builder /app/target/release/rb_bin_cli /usr/local/bin/cli
