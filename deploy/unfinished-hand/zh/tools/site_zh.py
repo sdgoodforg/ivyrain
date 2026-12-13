@@ -79,9 +79,9 @@ def account():
     for name in ('requestEmailOtp', 'signUpWithEmail', 'requestPasswordReset', 'requestEmailChange', 'updateLocale'):
         lines = read(auth).split(NL)
         hits = [n for n, line in enumerate(lines) if ('async %s(' % name) in line]
-        if len(hits) != 1 or 'locale: Lang) {' not in lines[hits[0]]:
+        if len(hits) != 1 or 'locale: Lang)' not in lines[hits[0]] or not lines[hits[0]].rstrip().endswith('{'):
             raise SystemExit('zh: mmo-auth.ts: the signature of %s changed' % name)
         n = hits[0]
-        lines[n] = lines[n].replace('locale: Lang) {', 'lang: Lang) {')
+        lines[n] = lines[n].replace('locale: Lang)', 'lang: Lang)')
         lines.insert(n + 1, '    const locale = apiLocale(lang);')
         write(auth, NL.join(lines))
