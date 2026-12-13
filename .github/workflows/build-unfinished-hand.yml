@@ -25,9 +25,7 @@ jobs:
           rm -f upstream/.dockerignore
           mkdir -p upstream/deploy/unfinished-hand
           cp deploy/unfinished-hand/Dockerfile upstream/Dockerfile.combined
-          cp deploy/unfinished-hand/nginx.conf upstream/deploy/unfinished-hand/nginx.conf
-          cp deploy/unfinished-hand/supervisord.conf upstream/deploy/unfinished-hand/supervisord.conf
-          cp deploy/unfinished-hand/entrypoint.sh upstream/deploy/unfinished-hand/entrypoint.sh
+          cp -r deploy/unfinished-hand/. upstream/deploy/unfinished-hand/
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
