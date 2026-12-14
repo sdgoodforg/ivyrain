@@ -79,6 +79,46 @@ def manifest():
     write(file, json.dumps(data, ensure_ascii=False, indent=2) + NL)
 
 
+def demo_login():
+    """The demo sign-in. With AUTH_EMAIL_BYPASS the server signs an address in without a code; the sign-in form
+    asks it first, and falls back to the code by mail when the server has the bypass off (404)."""
+    auth = SRC / 'features/mmo/mmo-auth.ts'
+    swap(auth, '  private async signedIn(res: Response, email?: string): Promise<MeAccount> {',
+         NL.join([
+             '  /**',
+             '   * The demo sign-in: while the server runs with AUTH_EMAIL_BYPASS, `POST /auth/email-bypass` answers',
+             '   * with a session for an address alone, no code and no mail. Null when the server has it off (404).',
+             '   */',
+             '  async signInWithEmailOnly(email: string): Promise<MeAccount | null> {',
+             "    const res = await this.postPublic('/auth/email-bypass', { email });",
+             '    if (res.status === 404) return null;',
+             '    if (!res.ok) throw await accountError(res);',
+             '    return this.signedIn(res, email);',
+             '  }',
+             '',
+             '  private async signedIn(res: Response, email?: string): Promise<MeAccount> {',
+         ]))
+    form = SRC / 'features/mmo/mmo-sign-in.tsx'
+    swap(form, '      const ch = await props.auth.requestEmailOtp(addr, lang);',
+         NL.join([
+             '      const direct = await props.auth.signInWithEmailOnly(addr);',
+             '      if (direct) {',
+             '        await props.onSignedIn(direct);',
+             '        return;',
+             '      }',
+             '      const ch = await props.auth.requestEmailOtp(addr, lang);',
+         ]))
+    swap(form, '      const ch = await props.auth.signUpWithEmail(addr, password, lang);',
+         NL.join([
+             '      const direct = await props.auth.signInWithEmailOnly(addr);',
+             '      if (direct) {',
+             '        await props.onSignedIn(direct);',
+             '        return;',
+             '      }',
+             '      const ch = await props.auth.signUpWithEmail(addr, password, lang);',
+         ]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('web', 'rust'))
@@ -91,6 +131,7 @@ def main():
         site_zh.account()
         fonts()
         manifest()
+        demo_login()
     print('zh: ' + note)
 
 
