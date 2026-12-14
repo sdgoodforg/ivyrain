@@ -86,9 +86,11 @@ COPY --from=builder /content-gen/wanderers.json /usr/local/share/game/wanderers.
 COPY --from=builder /content-gen/scrapers.json /usr/local/share/game/scrapers.json
 COPY --from=web /app/apps/web/dist /app/web
 COPY deploy/unfinished-hand/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/unfinished-hand/security.conf /etc/nginx/snippets/security.conf
+COPY deploy/unfinished-hand/robots.txt /app/web/robots.txt
 COPY deploy/unfinished-hand/supervisord.conf /etc/supervisor/supervisord.conf
 COPY deploy/unfinished-hand/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh && rm -f /etc/nginx/sites-enabled/default
+RUN chmod +x /entrypoint.sh && mkdir -p /etc/nginx/snippets && rm -f /etc/nginx/sites-enabled/default
 ENV APP_ENV=production NODE_ENV=production TZ=UTC PORT=7001 LOG_LEVEL=info \
     DEPLOY_MODE=single CACHE_DRIVER=redis PUBSUB_DRIVER=redis QUEUE_DRIVER=redis \
     REDIS_KEY_PREFIX=app: TRUST_PROXY_HOPS=1 PUBLIC_API_DOCS=false \
