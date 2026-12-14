@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'tools'))
 
 import site_zh
-from zhtext import I18N, NL, SRC, after, content, load, quoted, swap, write
+from zhtext import I18N, NL, SRC, after, content, load, quoted, read, swap, write
 
 
 def game_text():
