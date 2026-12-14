@@ -8,6 +8,7 @@ and makes it the default: every English line stays where it is, a line without C
 patch that no longer finds its target stops the build instead of shipping a half-Chinese client.
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -68,6 +69,16 @@ def fonts():
     swap(page, 'content="Unfinished Hand"', 'content="未竟之手"')
 
 
+def manifest():
+    """The icon added to a phone's home screen carries the app's name, and the browser its language."""
+    file = SRC.parent / 'public/manifest.webmanifest'
+    data = json.loads(read(file))
+    data['name'] = '未竟之手'
+    data['short_name'] = '未竟之手'
+    data['lang'] = 'zh'
+    write(file, json.dumps(data, ensure_ascii=False, indent=2) + NL)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('web', 'rust'))
@@ -79,6 +90,7 @@ def main():
         note = 'web: %d ui lines, %d site lines, %d story lines' % ((game_text(),) + site_zh.site())
         site_zh.account()
         fonts()
+        manifest()
     print('zh: ' + note)
 
 
