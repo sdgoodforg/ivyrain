@@ -86,7 +86,6 @@ COPY --from=builder /content-gen/wanderers.json /usr/local/share/game/wanderers.
 COPY --from=builder /content-gen/scrapers.json /usr/local/share/game/scrapers.json
 COPY --from=web /app/apps/web/dist /app/web
 COPY deploy/unfinished-hand/nginx.conf /etc/nginx/conf.d/default.conf
-COPY deploy/unfinished-hand/security.conf /etc/nginx/snippets/security.conf
 COPY deploy/unfinished-hand/robots.txt /app/web/robots.txt
 COPY deploy/unfinished-hand/supervisord.conf /etc/supervisor/supervisord.conf
 COPY deploy/unfinished-hand/entrypoint.sh /entrypoint.sh
