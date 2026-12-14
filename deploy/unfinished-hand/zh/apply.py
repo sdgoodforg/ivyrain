@@ -47,6 +47,27 @@ def game_text():
     return len(ui)
 
 
+def fonts():
+    """The faces the game is drawn in are Latin ones, so Chinese falls to whatever the system has. Kai has the
+    pencil's slant where a system has it (Windows, macOS); the rest take a serif or sans that holds the ink."""
+    hand = ("--hand: 'Patrick Hand', 'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', '楷体', "
+            "'Comic Sans MS', 'Segoe Print', 'Bradley Hand', 'Noto Sans CJK SC', cursive;")
+    display = ("--display: 'Alegreya', 'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', '楷体', "
+               "'Iowan Old Style', 'Songti SC', Georgia, 'Noto Serif CJK SC', serif;")
+    styles = SRC / 'features/world/styles/ui.css'
+    swap(styles, "--hand: 'Patrick Hand', 'Comic Sans MS', 'Segoe Print', 'Bradley Hand', cursive;", hand)
+    swap(styles, "--display: 'Alegreya', 'Iowan Old Style', Georgia, serif;", display)
+    boot = SRC / 'app/boot-loader/inline.css'
+    swap(boot, "    400 19px/1.3 'Patrick Hand'," + NL,
+         "    400 19px/1.3 'Patrick Hand'," + NL + "    'LXGW WenKai'," + NL + "    'Kaiti SC'," + NL
+         + "    'STKaiti'," + NL + "    'KaiTi'," + NL + "    '楷体'," + NL)
+    # The page outside the game is a static file: while the game boots in Chinese, it should say so too.
+    page = SRC.parent / 'play/index.html'
+    swap(page, '<html lang="vi">', '<html lang="zh">')
+    swap(page, '<title>The Unfinished Hand</title>', '<title>未竟之手</title>')
+    swap(page, 'content="Unfinished Hand"', 'content="未竟之手"')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('web', 'rust'))
@@ -57,6 +78,7 @@ def main():
     if args.mode == 'web':
         note = 'web: %d ui lines, %d site lines, %d story lines' % ((game_text(),) + site_zh.site())
         site_zh.account()
+        fonts()
     print('zh: ' + note)
 
 
