@@ -1,0 +1,4 @@
+# The game and its pages are public; the API is not a place for crawlers.
+User-agent: *
+Allow: /
+Disallow: /v1/
